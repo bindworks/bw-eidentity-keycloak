@@ -11,14 +11,16 @@ COPY build-keycloak-root /tmp/source/
 RUN cd /tmp/source && ./build-keycloak-root
 
 
-# Base pinned to upstream's numbered build tag, never the floating 26.8.2 tag.
-# 26.8.2-1 and -2 shipped a JDK affected by CVE-2026-114938 (Java4Shell: heap
-# out-of-bounds write in the x86-64 AVX-512 Base64 decode stub). 26.8.2-3 moved
-# to Red Hat OpenJDK 21.0.13.1, the fixed build
-# (quay.io/keycloak/keycloak@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3).
+# Base pinned to upstream's numbered build tag, never the floating 26.8.3 tag.
+# 26.8.3 fixes CVE-2026-112206 (unauthenticated heap exhaustion through pushed
+# authorization requests) and 36 more, among them two account takeovers
+# (CVE-2026-127227, CVE-2026-114461).
+# 26.8.3-0 (quay.io/keycloak/keycloak@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222)
+# ships Red Hat OpenJDK 21.0.13.1, the build fixed for CVE-2026-114938
+# (Java4Shell), as 26.8.2-3 did.
 # Both FROM lines must stay on the same tag. After any base change, verify:
 #   docker run --rm --entrypoint java <image> -version   # must be >= 21.0.13.1
-FROM quay.io/keycloak/keycloak:26.8.2-3 AS builder
+FROM quay.io/keycloak/keycloak:26.8.3-0 AS builder
 
 ENV KC_DB=postgres \
     KC_CACHE=ispn \
@@ -33,9 +35,9 @@ COPY themes/ /opt/keycloak/themes/
 RUN /opt/keycloak/bin/kc.sh build
 
 
-FROM quay.io/keycloak/keycloak:26.8.2-3
+FROM quay.io/keycloak/keycloak:26.8.3-0
 
-ENV KEYCLOAK_DOCKER_REVISION=26.8.2-3-bw1
+ENV KEYCLOAK_DOCKER_REVISION=26.8.3-0-bw1
 
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 
